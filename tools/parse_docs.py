@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Jan Holthuis <jan.holthuis@rub.de>
+#
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of
+# the MPL was not distributed with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
+#
+# SPDX-License-Identifier: MPL-2.0
+
 """Parse downloaded Huawei doc HTML (docs/html/*.html) into ordered blocks.
 
 Output: docs/parsed/<docId>.json, a list of blocks:
@@ -7,6 +14,7 @@ Output: docs/parsed/<docId>.json, a list of blocks:
   {"t": "table", "rows": [["cell", ...], ...], "head": bool}   # head: first row came from <thead>/<th>
   {"t": "pre", "text": "..."}
 """
+
 import json
 import pathlib
 import re
@@ -27,8 +35,10 @@ class P(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.blocks = []
-        self.stack = []      # open table contexts: {"rows": [], "row": None, "cell": None, "head": False}
-        self.buf = None      # text buffer for current p/heading outside of tables
+        self.stack = (
+            []
+        )  # open table contexts: {"rows": [], "row": None, "cell": None, "head": False}
+        self.buf = None  # text buffer for current p/heading outside of tables
         self.kind = None
         self.pre = None
         self.in_thead = False
@@ -39,7 +49,9 @@ class P(HTMLParser):
             text = clean("".join(self.buf))
             if text:
                 if self.kind.startswith("h"):
-                    self.blocks.append({"t": "h", "level": int(self.kind[1]), "text": text})
+                    self.blocks.append(
+                        {"t": "h", "level": int(self.kind[1]), "text": text}
+                    )
                 else:
                     self.blocks.append({"t": "p", "text": text})
         self.buf, self.kind = None, None
@@ -73,7 +85,16 @@ class P(HTMLParser):
             return
         if tag == "table":
             self._flush()
-            self.stack.append({"rows": [], "row": None, "cell": None, "head": False, "spans": {}, "attrs": None})
+            self.stack.append(
+                {
+                    "rows": [],
+                    "row": None,
+                    "cell": None,
+                    "head": False,
+                    "spans": {},
+                    "attrs": None,
+                }
+            )
             return
         if self.stack:
             t = self.stack[-1]
@@ -86,7 +107,9 @@ class P(HTMLParser):
                 t["attrs"] = dict(attrs)
                 if self.in_thead and not t["rows"]:
                     t["head"] = True
-            elif tag in ("p", "br", "li", "div") and t["cell"] is not None and t["cell"]:
+            elif (
+                tag in ("p", "br", "li", "div") and t["cell"] is not None and t["cell"]
+            ):
                 t["cell"].append("\n")
             return
         if re.fullmatch(r"h[1-6]", tag) or tag in BLOCK_TEXT:
@@ -99,8 +122,11 @@ class P(HTMLParser):
         if self.pre is not None:
             if tag == "pre":
                 text = "".join(self.pre).strip("\n")
-                (self.stack[-1]["cell"].append(text) if self.stack and self.stack[-1]["cell"] is not None
-                 else self.blocks.append({"t": "pre", "text": text}))
+                (
+                    self.stack[-1]["cell"].append(text)
+                    if self.stack and self.stack[-1]["cell"] is not None
+                    else self.blocks.append({"t": "pre", "text": text})
+                )
                 self.pre = None
             return
         if self.stack:
@@ -127,7 +153,9 @@ class P(HTMLParser):
                 block = {"t": "table", "rows": t["rows"], "head": t["head"]}
                 if self.stack and self.stack[-1]["cell"] is not None:
                     # nested table: inline as text
-                    self.stack[-1]["cell"].append("\n" + "\n".join(" | ".join(r) for r in t["rows"]))
+                    self.stack[-1]["cell"].append(
+                        "\n" + "\n".join(" | ".join(r) for r in t["rows"])
+                    )
                 else:
                     self.blocks.append(block)
             return
@@ -158,5 +186,7 @@ if __name__ == "__main__":
     out = root / "parsed"
     out.mkdir(exist_ok=True)
     for f in sorted((root / "html").glob("*.html")):
-        (out / f"{f.stem}.json").write_text(json.dumps(parse(f), indent=1, ensure_ascii=False))
+        (out / f"{f.stem}.json").write_text(
+            json.dumps(parse(f), indent=1, ensure_ascii=False)
+        )
     print(f"parsed {len(list(out.glob('*.json')))} pages into {out}")

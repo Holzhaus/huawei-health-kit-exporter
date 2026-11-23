@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Jan Holthuis <jan.holthuis@rub.de>
+#
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of
+# the MPL was not distributed with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
+#
+# SPDX-License-Identifier: MPL-2.0
+
 """Download Huawei developer doc pages as plain text.
 
 The doc site (developer.huawei.com/consumer/en/doc/...) is a JS app; its content
@@ -8,6 +15,7 @@ Usage:
   fetch_docs.py tree <rootDocId>          # print the catalog subtree below a page
   fetch_docs.py page <docId> [<docId>..]  # write <docId>.txt to --out (default: docs/)
 """
+
 import argparse
 import html
 import json
@@ -15,7 +23,9 @@ import pathlib
 import re
 import urllib.request
 
-BASE = "https://svc-drcn.developer.huawei.com/community/servlet/consumer/cn/documentPortal"
+BASE = (
+    "https://svc-drcn.developer.huawei.com/community/servlet/consumer/cn/documentPortal"
+)
 CATALOG = "HMSCore-References"
 
 
@@ -42,7 +52,10 @@ def to_text(markup):
 
 
 def tree(root_id):
-    nodes = post("getCatalogTree", {"objectId": root_id, "language": "en", "catalogName": CATALOG})
+    nodes = post(
+        "getCatalogTree",
+        {"objectId": root_id, "language": "en", "catalogName": CATALOG},
+    )
     nodes = nodes["catalogTreeList"]
 
     def find(ns):
@@ -68,9 +81,13 @@ def page(doc_ids, out):
     out.mkdir(parents=True, exist_ok=True)
     for doc_id in doc_ids:
         v = post("getDocumentById", {"objectId": doc_id, "language": "en"})
-        (out / f"{doc_id}.txt").write_text(f"# {v['title']}\n{to_text(v['content']['content'])}")
+        (out / f"{doc_id}.txt").write_text(
+            f"# {v['title']}\n{to_text(v['content']['content'])}"
+        )
         (out / "html").mkdir(exist_ok=True)
-        (out / "html" / f"{doc_id}.html").write_text(f"<h1>{html.escape(v['title'])}</h1>\n{v['content']['content']}")
+        (out / "html" / f"{doc_id}.html").write_text(
+            f"<h1>{html.escape(v['title'])}</h1>\n{v['content']['content']}"
+        )
         print(f"{doc_id}: {v['title']}")
 
 

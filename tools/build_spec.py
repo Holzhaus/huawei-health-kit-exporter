@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Jan Holthuis <jan.holthuis@rub.de>
+#
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of
+# the MPL was not distributed with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
+#
+# SPDX-License-Identifier: MPL-2.0
+
 """Generate openapi.yaml from the parsed Huawei Health Kit REST docs.
 
 Inputs:
@@ -12,6 +19,7 @@ Exits with an error, without writing, when an override no longer matches the gen
 deep_merge), an operationId/extraParameters entry points at a page or operation that no longer
 exists, or a $ref does not resolve.
 """
+
 import argparse
 import copy
 import json
@@ -26,12 +34,18 @@ DOCS = ROOT / "docs"
 DOC_URL = "https://developer.huawei.com/consumer/en/doc/HMSCore-References/"
 API_BASE = "https://health-api.cloud.huawei.com/healthkit/v2"
 SPECIAL_PAGES = {
-    "api_server-0000001050116803", "rest-overview-0000001254420693", "public-parameter-0000001050202130",
-    "data-model-0000001054556973", "error-code-0000001054236973",
+    "api_server-0000001050116803",
+    "rest-overview-0000001254420693",
+    "public-parameter-0000001050202130",
+    "data-model-0000001054556973",
+    "error-code-0000001054236973",
 }
 STD_HEADERS = {
-    "content-type": None, "authorization": None,
-    "x-client-id": "XClientId", "x-version": "XVersion", "x-caller-trace-id": "XCallerTraceId",
+    "content-type": None,
+    "authorization": None,
+    "x-client-id": "XClientId",
+    "x-version": "XVersion",
+    "x-caller-trace-id": "XCallerTraceId",
 }
 # Data model headings -> component names used in Type columns
 MODEL_ALIASES = {
@@ -42,10 +56,12 @@ MODEL_ALIASES = {
 }
 # Type names used in tables that mean another component, with the reason
 TYPE_ALIASES = {
-    "HealthRecords": ("HealthRecord",
-                      "CONTRADICTION: the table types this as `List<HealthRecords>`, but `HealthRecords` is the "
-                      "wrapper model (healthRecords/timeZone/cursor), and the text says 'see the HealthRecord data "
-                      "model'. The examples match HealthRecord, so the items are HealthRecord."),
+    "HealthRecords": (
+        "HealthRecord",
+        "CONTRADICTION: the table types this as `List<HealthRecords>`, but `HealthRecords` is the "
+        "wrapper model (healthRecords/timeZone/cursor), and the text says 'see the HealthRecord data "
+        "model'. The examples match HealthRecord, so the items are HealthRecord.",
+    ),
 }
 
 warnings = []
@@ -90,12 +106,12 @@ def _split_key(s):
         q, i = s[0], 1
         while i < len(s):
             if s[i] == q:
-                if q == "'" and s[i + 1:i + 2] == "'":
+                if q == "'" and s[i + 1 : i + 2] == "'":
                     i += 2
                     continue
                 break
             i += 2 if q == '"' and s[i] == "\\" else 1
-        raw, rest = s[:i + 1], s[i + 1:]
+        raw, rest = s[: i + 1], s[i + 1 :]
         if not re.match(r":(?: |$)", rest):
             return None
         key = raw[1:-1].replace("''", "'") if q == "'" else json.loads(raw)
@@ -107,8 +123,8 @@ def _split_key(s):
 def insert_comments(text, notes, width=100):
     """Insert notes as comments above the lines whose YAML path they name.
 
-    Works on PyYAML block output: indentation-based mappings, indentless sequences ("- " at the
-    parent key's indent), and scalars that may continue on more-indented lines.
+    Works on the block output of the Dumper in main(): indentation-based mappings, sequences whose
+    "- " is indented under the parent key, and scalars that may continue on more-indented lines.
     """
     out, stack, skip_above, placed = [], [], None, set()
     for line in text.split("\n"):
@@ -123,7 +139,10 @@ def insert_comments(text, notes, width=100):
             continue
         paths = []
         if stripped.startswith("- ") or stripped == "-":
-            while stack and (stack[-1][0] > indent or (stack[-1][0] == indent and stack[-1][2] == "item")):
+            while stack and (
+                stack[-1][0] > indent
+                or (stack[-1][0] == indent and stack[-1][2] == "item")
+            ):
                 stack.pop()
             parent = stack[-1] if stack else None
             idx = 0
@@ -156,7 +175,9 @@ def insert_comments(text, notes, width=100):
             for t in notes.get(p, []):
                 for para in t.split("\n"):
                     for chunk in _wrap(para, width - indent):
-                        out.append(" " * indent + "# " + chunk if chunk else " " * indent + "#")
+                        out.append(
+                            " " * indent + "# " + chunk if chunk else " " * indent + "#"
+                        )
             if p in notes:
                 placed.add(p)
         out.append(line)
@@ -168,10 +189,14 @@ def insert_comments(text, notes, width=100):
 
 def _wrap(text, width):
     import textwrap
-    return textwrap.wrap(text, max(width, 40), break_long_words=False, break_on_hyphens=False) or [""]
+
+    return textwrap.wrap(
+        text, max(width, 40), break_long_words=False, break_on_hyphens=False
+    ) or [""]
 
 
 # ---------------------------------------------------------------- loading
+
 
 def load_catalog():
     """docId -> (title, parent section title)."""
@@ -191,6 +216,7 @@ def load_page(doc_id):
 
 
 # ---------------------------------------------------------------- types
+
 
 def schema_for_type(t, known):
     t = t.strip()
@@ -272,9 +298,13 @@ def object_from_table(table, known):
         if mand.lower() == "yes":
             required.append(name)
         elif mand and mand.lower() != "no":
-            note(props, name, f"DECISION: the Mandatory column says '{mand}'. That condition can't be "
-                              "expressed per field here, so the field is optional and the condition is in "
-                              "the description.")
+            note(
+                props,
+                name,
+                f"DECISION: the Mandatory column says '{mand}'. That condition can't be "
+                "expressed per field here, so the field is optional and the condition is in "
+                "the description.",
+            )
     obj = {"type": "object", "properties": props}
     if required:
         obj["required"] = required
@@ -284,6 +314,7 @@ def object_from_table(table, known):
 
 
 # ---------------------------------------------------------------- data model
+
 
 def build_models(extra_types):
     blocks = load_page("data-model-0000001054556973")
@@ -295,7 +326,10 @@ def build_models(extra_types):
             head = b["rows"][0]
             if current.startswith("[") and last:
                 # value-range sub table belonging to the previous model's `name` field
-                txt = "\n".join("| " + " | ".join(r) + " |" for r in [head, ["---"] * len(head), *b["rows"][1:]])
+                txt = "\n".join(
+                    "| " + " | ".join(r) + " |"
+                    for r in [head, ["---"] * len(head), *b["rows"][1:]]
+                )
                 models[last].setdefault("_name_ranges", []).append(txt)
                 continue
             if len(head) < 2 or head[1] != "Type":
@@ -314,19 +348,35 @@ def build_models(extra_types):
         models[name] = object_from_table(tbl, known)
         if ranges and "name" in models[name]["properties"]:
             prop = models[name]["properties"]["name"]
-            prop["description"] = "\n\n".join([prop.get("description", ""), "Allowed names and value ranges:", *ranges]).strip()
-            note(models[name]["properties"], "name",
-                 "DECISION: on the Data Model page this model is followed by an untitled value-range table "
-                 "(Parameter/Unit/Min/Max). It is appended to this description as Markdown.")
+            prop["description"] = "\n\n".join(
+                [
+                    prop.get("description", ""),
+                    "Allowed names and value ranges:",
+                    *ranges,
+                ]
+            ).strip()
+            note(
+                models[name]["properties"],
+                "name",
+                "DECISION: on the Data Model page this model is followed by an untitled value-range table "
+                "(Parameter/Unit/Min/Max). It is appended to this description as Markdown.",
+            )
         if title != name:
-            models[name]["description"] = (f"Data model `{title}`. " + models[name].get("description", "")).strip()
-            note(models, name, f"DECISION: the Data Model page calls this `{title}`; renamed to `{name}`, "
-                               "the name the Type columns of other tables use.")
+            models[name]["description"] = (
+                f"Data model `{title}`. " + models[name].get("description", "")
+            ).strip()
+            note(
+                models,
+                name,
+                f"DECISION: the Data Model page calls this `{title}`; renamed to `{name}`, "
+                "the name the Type columns of other tables use.",
+            )
         models[name]["externalDocs"] = {"url": DOC_URL + "data-model-0000001054556973"}
     return models
 
 
 # ---------------------------------------------------------------- endpoints
+
 
 def split_sections(blocks):
     """-> list of (h4 section, sub label, status, block)."""
@@ -389,13 +439,21 @@ def parse_example(text, kind):
 
 def example_note(parent, key, fixes):
     if fixes:
-        note(parent, key, "DECISION: example copied from the docs with these repairs: " + "; ".join(fixes) + ".")
+        note(
+            parent,
+            key,
+            "DECISION: example copied from the docs with these repairs: "
+            + "; ".join(fixes)
+            + ".",
+        )
 
 
 def markdown_table(tbl):
     rows = tbl["rows"]
-    return "\n".join("| " + " | ".join(c.replace("\n", "<br>").replace("|", "\\|") for c in r) + " |"
-                     for r in [rows[0], ["---"] * len(rows[0]), *rows[1:]])
+    return "\n".join(
+        "| " + " | ".join(c.replace("\n", "<br>").replace("|", "\\|") for c in r) + " |"
+        for r in [rows[0], ["---"] * len(rows[0]), *rows[1:]]
+    )
 
 
 def props_of(schema):
@@ -436,7 +494,9 @@ def build_operation(doc_id, title, section, known):
             b = {**b, "caption": last_p}
             last_p = None
             if sec == "API Prototype":
-                proto = {r[0].strip(): r[1].strip() if len(r) > 1 else "" for r in b["rows"]}
+                proto = {
+                    r[0].strip(): r[1].strip() if len(r) > 1 else "" for r in b["rows"]
+                }
                 continue
             key = (sec, sub)
             tables.setdefault(key, []).append(b)
@@ -454,7 +514,9 @@ def build_operation(doc_id, title, section, known):
     method = (proto.get("Protocol") or proto.get("Method") or "").split()[-1].lower()
     url = proto.get("URL", "").strip()
     is_webhook = not url.startswith(API_BASE)
-    path_q = url[len(API_BASE):] if not is_webhook else re.sub(r"^https?://[^/]+", "", url)
+    path_q = (
+        url[len(API_BASE) :] if not is_webhook else re.sub(r"^https?://[^/]+", "", url)
+    )
     path, _, query = path_q.partition("?")
     path = re.sub(r"\s+", "", path)
     url_query = {}
@@ -474,9 +536,20 @@ def build_operation(doc_id, title, section, known):
         if t:
             desc.append(f"**{sec}**\n\n" + "\n\n".join(t))
     for sec, ts in texts.items():
-        if sec not in ("Function", "Scenario", "Restrictions", "API Prototype", "Result Codes",
-                       "Request Parameters", "Response Parameters", "Route Parameters", "Query Parameters",
-                       "Request Example", "Response Example", None):
+        if sec not in (
+            "Function",
+            "Scenario",
+            "Restrictions",
+            "API Prototype",
+            "Result Codes",
+            "Request Parameters",
+            "Response Parameters",
+            "Route Parameters",
+            "Query Parameters",
+            "Request Example",
+            "Response Example",
+            None,
+        ):
             desc.append(f"**{sec}**\n\n" + "\n\n".join(ts))
     for sec in ("Restrictions",):
         for tbl in tables.get((sec, None), []):
@@ -502,12 +575,20 @@ def build_operation(doc_id, title, section, known):
         if p["schema"].get("type") == "array":
             p["style"], p["explode"] = "form", True
             if where == "query":
-                note(p, "name", f"DECISION: documented as `{d.get('Type')}`; the docs never say how lists are "
-                                "sent. Modeled as a repeated parameter (`?x=a&x=b`), as in the request "
-                                "example of 'Querying the Latest Sampling Data'.")
+                note(
+                    p,
+                    "name",
+                    f"DECISION: documented as `{d.get('Type')}`; the docs never say how lists are "
+                    "sent. Modeled as a repeated parameter (`?x=a&x=b`), as in the request "
+                    "example of 'Querying the Latest Sampling Data'.",
+                )
         mand = d.get("Mandatory", "").strip()
         if mand and mand.lower() not in ("yes", "no"):
-            note(p, "name", f"DECISION: Mandatory column says '{mand}'; treated as optional.")
+            note(
+                p,
+                "name",
+                f"DECISION: Mandatory column says '{mand}'; treated as optional.",
+            )
         params.append(p)
         return p
 
@@ -531,8 +612,12 @@ def build_operation(doc_id, title, section, known):
             # The athletic performance pages list their query parameters as headers.
             p = add_param(d, "query" if name in url_query else "header")
             if p and p["in"] == "query":
-                note(p, "name", "CONTRADICTION: listed in the page's Request Header table, but the API "
-                                "prototype URL carries it in the query string. Modeled as a query parameter.")
+                note(
+                    p,
+                    "name",
+                    "CONTRADICTION: listed in the page's Request Header table, but the API "
+                    "prototype URL carries it in the query string. Modeled as a query parameter.",
+                )
     for k, v in url_query.items():
         if k not in seen:
             seen.add(k)
@@ -540,19 +625,38 @@ def build_operation(doc_id, title, section, known):
             if v and v not in ("***", "xxx"):
                 p["schema"]["enum"] = [v]
                 p["required"] = True
-                p["description"] = f"Fixed value `{v}` (from the URL in the API prototype)."
-                note(p, "name", f"DECISION: not in any parameter table, only in the prototype URL as `{k}={v}`. "
-                                "Modeled as a required parameter with that single value.")
+                p["description"] = (
+                    f"Fixed value `{v}` (from the URL in the API prototype)."
+                )
+                note(
+                    p,
+                    "name",
+                    f"DECISION: not in any parameter table, only in the prototype URL as `{k}={v}`. "
+                    "Modeled as a required parameter with that single value.",
+                )
             else:
-                note(p, "name", "DECISION: not in any parameter table, only in the prototype URL; "
-                                "type unknown, so string.")
+                note(
+                    p,
+                    "name",
+                    "DECISION: not in any parameter table, only in the prototype URL; "
+                    "type unknown, so string.",
+                )
             warn(f"{doc_id}: query param {k!r} only in URL, added as string")
             params.append(p)
     for name in re.findall(r"{(\w+)}", path):
         if name not in seen:
             warn(f"{doc_id}: path param {name!r} has no table")
-            p = {"name": name, "in": "path", "required": True, "schema": {"type": "string"}}
-            note(p, "name", "DECISION: path parameter without a Route Parameters table; type assumed string.")
+            p = {
+                "name": name,
+                "in": "path",
+                "required": True,
+                "schema": {"type": "string"},
+            }
+            note(
+                p,
+                "name",
+                "DECISION: path parameter without a Route Parameters table; type assumed string.",
+            )
             params.append(p)
     if params:
         op["parameters"] = params
@@ -561,11 +665,15 @@ def build_operation(doc_id, title, section, known):
     req_tables = tables.get(("Request Parameters", "request body"), [])
     req_ex, req_fixes = None, []
     if examples.get("Request Example"):
-        req_ex, _, req_fixes = parse_example(examples["Request Example"][0], f"{doc_id} request")
+        req_ex, _, req_fixes = parse_example(
+            examples["Request Example"][0], f"{doc_id} request"
+        )
     req_ctype = "application/json"
     for tbl in tables.get(("Request Parameters", "request header"), []):
         for d in table_dicts(tbl)[1]:
-            if d.get("Parameter", "").strip().lower() == "content-type" and "xml" in d.get("Description", ""):
+            if d.get(
+                "Parameter", ""
+            ).strip().lower() == "content-type" and "xml" in d.get("Description", ""):
                 req_ctype = "application/xml"
     if req_tables and req_ctype != "application/json":
         md = []
@@ -576,12 +684,16 @@ def build_operation(doc_id, title, section, known):
         content = {"schema": {"type": "string", "description": "\n\n".join(md)}}
         raw = examples.get("Request Example", [""])[0]
         if "<" in raw:
-            content["example"] = raw[raw.index("<"):]
+            content["example"] = raw[raw.index("<") :]
         op["requestBody"] = {"required": True, "content": {req_ctype: content}}
-        note(op, "requestBody", f"DECISION: the request header table gives Content-type {req_ctype} (a GPX "
-                                "document). The page's field tables describe GPX elements and extensions, not "
-                                "JSON, so the body is a string and the tables are kept as Markdown in its "
-                                "description.")
+        note(
+            op,
+            "requestBody",
+            f"DECISION: the request header table gives Content-type {req_ctype} (a GPX "
+            "document). The page's field tables describe GPX elements and extensions, not "
+            "JSON, so the body is a string and the tables are kept as Markdown in its "
+            "description.",
+        )
     elif req_tables:
         schema, why = body_schema(req_tables, known, doc_id, "request", req_ex)
         content = {"schema": schema}
@@ -593,7 +705,13 @@ def build_operation(doc_id, title, section, known):
         op["requestBody"] = {"required": True, "content": {"application/json": content}}
 
     # response
-    resp = {"description": "OK" if status == "200" else ("No Content" if status == "204" else f"HTTP {status}")}
+    resp = {
+        "description": (
+            "OK"
+            if status == "200"
+            else ("No Content" if status == "204" else f"HTTP {status}")
+        )
+    }
     headers = {}
     for tbl in tables.get(("Response Parameters", "response header"), []):
         for d in table_dicts(tbl)[1]:
@@ -603,14 +721,19 @@ def build_operation(doc_id, title, section, known):
             if name.lower() == "x-health-app-privacy":
                 headers[name] = {"$ref": "#/components/headers/XHealthAppPrivacy"}
             else:
-                headers[name] = {"description": describe(d), "schema": param_schema(d.get("Type", "String"), known)}
+                headers[name] = {
+                    "description": describe(d),
+                    "schema": param_schema(d.get("Type", "String"), known),
+                }
     if headers:
         resp["headers"] = headers
     res_tables = tables.get(("Response Parameters", "response body"), [])
     if res_tables and status != "204":
         ex, fixes = None, []
         if examples.get("Response Example"):
-            ex, _, fixes = parse_example(examples["Response Example"][0], f"{doc_id} response")
+            ex, _, fixes = parse_example(
+                examples["Response Example"][0], f"{doc_id} response"
+            )
         schema, why = body_schema(res_tables, known, doc_id, "response", ex)
         content = {"schema": schema}
         for w in why:
@@ -620,61 +743,102 @@ def build_operation(doc_id, title, section, known):
             example_note(content, "example", fixes)
         resp["content"] = {"application/json": content}
     op["responses"] = {status: resp}
-    for code, ref in (("400", "BadRequest"), ("401", "Unauthorized"), ("403", "Forbidden"),
-                      ("404", "NotFound"), ("500", "InternalServerError"), ("503", "ServiceUnavailable")):
+    for code, ref in (
+        ("400", "BadRequest"),
+        ("401", "Unauthorized"),
+        ("403", "Forbidden"),
+        ("404", "NotFound"),
+        ("500", "InternalServerError"),
+        ("503", "ServiceUnavailable"),
+    ):
         if not is_webhook:
             op["responses"][code] = {"$ref": f"#/components/responses/{ref}"}
 
     # leftover tables we did not place
     for (sec, sub), tbls in tables.items():
-        if (sec, sub) in {("Route Parameters", None), ("Query Parameters", None), ("Restrictions", None),
-                          ("Request Parameters", "request header"), ("Request Parameters", "request body"),
-                          ("Response Parameters", "response header"), ("Response Parameters", "response body")}:
+        if (sec, sub) in {
+            ("Route Parameters", None),
+            ("Query Parameters", None),
+            ("Restrictions", None),
+            ("Request Parameters", "request header"),
+            ("Request Parameters", "request body"),
+            ("Response Parameters", "response header"),
+            ("Response Parameters", "response body"),
+        }:
             continue
-        warn(f"{doc_id}: unplaced table(s) in {sec!r}/{sub!r}: {[t['rows'][0][:3] for t in tbls]}")
-    return {"path": path, "method": method, "op": op, "webhook": is_webhook, "doc_id": doc_id}
+        warn(
+            f"{doc_id}: unplaced table(s) in {sec!r}/{sub!r}: {[t['rows'][0][:3] for t in tbls]}"
+        )
+    return {
+        "path": path,
+        "method": method,
+        "op": op,
+        "webhook": is_webhook,
+        "doc_id": doc_id,
+    }
 
 
 def body_schema(tbls, known, doc_id, kind, example=None):
     """-> (schema, [reasons]) for a request/response body table."""
     first = tbls[0]
     if len(tbls) > 1:
-        warn(f"{doc_id} {kind}: {len(tbls) - 1} extra body table(s) "
-             f"{[','.join(r[0] for r in t['rows'][1:])[:60] for t in tbls[1:]]}")
+        warn(
+            f"{doc_id} {kind}: {len(tbls) - 1} extra body table(s) "
+            f"{[','.join(r[0] for r in t['rows'][1:])[:60] for t in tbls[1:]]}"
+        )
     head, rows = table_dicts(first)
     real = [d for d in rows if d.get("Parameter") and not is_note(d["Parameter"])]
     # A single row whose "name" is itself a type, e.g. Map<Integer, AthleticPerformance>
     if len(real) == 1 and re.search(r"[<>]", real[0]["Parameter"]):
         s = schema_for_type(real[0]["Parameter"], known)
         s["description"] = describe(real[0])
-        return s, [f"CONTRADICTION: the body table has one row whose Parameter column holds a type "
-                   f"(`{real[0]['Parameter']}`, with Type `{real[0].get('Type')}`) instead of a field name. "
-                   "The example shows that the whole body is that type, so it is modeled that way."]
+        return s, [
+            f"CONTRADICTION: the body table has one row whose Parameter column holds a type "
+            f"(`{real[0]['Parameter']}`, with Type `{real[0].get('Type')}`) instead of a field name. "
+            "The example shows that the whole body is that type, so it is modeled that way."
+        ]
     obj = object_from_table(first, known)
     props = props_of(obj)
     fields = set(props)
 
     # Unwrap `{x: Model}` / `{x: [..]}` when the example shows the bare object or list.
     if len(fields) == 1 and example is not None:
-        (prop, ps), = props.items()
-        bare = (isinstance(example, list) and ps.get("type") == "array") or \
-               (isinstance(example, dict) and prop not in example and "$ref" in ps)
+        ((prop, ps),) = props.items()
+        bare = (isinstance(example, list) and ps.get("type") == "array") or (
+            isinstance(example, dict) and prop not in example and "$ref" in ps
+        )
         if bare:
-            warn(f"{doc_id} {kind}: unwrapped single field {prop!r} (example shows the bare value)")
+            warn(
+                f"{doc_id} {kind}: unwrapped single field {prop!r} (example shows the bare value)"
+            )
             ps = dict(ps)
-            ps["description"] = (ps.get("description", "") + f"\n\nNote: the reference table documents this body as "
-                                 f"`{{\"{prop}\": ...}}`, but the documented example is the bare value.").strip()
-            shape = "a JSON array" if isinstance(example, list) else f"an object without the `{prop}` key"
-            return ps, [f"CONTRADICTION: the {kind} body table documents a wrapper object `{{\"{prop}\": ...}}`, "
-                        f"but the documented example is {shape}. The example wins, so the wrapper is removed. "
-                        "If the real API does wrap it, restore the wrapper here."]
+            ps["description"] = (
+                ps.get("description", "")
+                + f"\n\nNote: the reference table documents this body as "
+                f'`{{"{prop}": ...}}`, but the documented example is the bare value.'
+            ).strip()
+            shape = (
+                "a JSON array"
+                if isinstance(example, list)
+                else f"an object without the `{prop}` key"
+            )
+            return ps, [
+                f'CONTRADICTION: the {kind} body table documents a wrapper object `{{"{prop}": ...}}`, '
+                f"but the documented example is {shape}. The example wins, so the wrapper is removed. "
+                "If the real API does wrap it, restore the wrapper here."
+            ]
 
     # The table documents one item, the example is a list of them.
-    if isinstance(example, list) and not (len(fields) == 1 and next(iter(props.values())).get("type") == "array"):
-        warn(f"{doc_id} {kind}: table describes one item, example is a list; using an array")
+    if isinstance(example, list) and not (
+        len(fields) == 1 and next(iter(props.values())).get("type") == "array"
+    ):
+        warn(
+            f"{doc_id} {kind}: table describes one item, example is a list; using an array"
+        )
         return {"type": "array", "items": obj}, [
             f"CONTRADICTION: the {kind} body table documents a single object ({', '.join(sorted(fields))}), "
-            "but the documented example is a JSON array of such objects. Modeled as an array."]
+            "but the documented example is a JSON array of such objects. Modeled as an array."
+        ]
 
     # Reuse a data model when the table is (a subset of) it.
     if len(fields) >= 3:
@@ -685,15 +849,19 @@ def body_schema(tbls, known, doc_id, kind, example=None):
                 best = name
         if best:
             model = MODELS[best]
-            why = (f"DECISION: the {kind} body table on this page lists {len(fields)} fields, all of which are "
-                   f"in the `{best}` data model, so it references that model instead of repeating it.")
+            why = (
+                f"DECISION: the {kind} body table on this page lists {len(fields)} fields, all of which are "
+                f"in the `{best}` data model, so it references that model instead of repeating it."
+            )
             more = sorted(set(props_of(model)) - fields)
             if more:
                 why += f" The model also has: {', '.join(more)}."
             req_t, req_m = set(obj.get("required", [])), set(model.get("required", []))
             if req_t != req_m:
-                why += (f" Required fields differ: this table requires [{', '.join(sorted(req_t))}], the model "
-                        f"requires [{', '.join(sorted(req_m))}]. The model's version is used.")
+                why += (
+                    f" Required fields differ: this table requires [{', '.join(sorted(req_t))}], the model "
+                    f"requires [{', '.join(sorted(req_m))}]. The model's version is used."
+                )
             return {"$ref": f"#/components/schemas/{best}"}, [why]
     return obj, []
 
@@ -727,15 +895,24 @@ def deep_merge(base, over, path=()):
             add = v.pop("$add", False)
         exists = k in base
         if add and exists:
-            errors.append(f"override {where}: marked `$add: true`, but the generated spec already has it "
-                          "(the docs may now cover it); review and merge or drop the override")
+            errors.append(
+                f"override {where}: marked `$add: true`, but the generated spec already has it "
+                "(the docs may now cover it); review and merge or drop the override"
+            )
         elif not exists and (v is None or (isinstance(v, dict) and not add)):
-            errors.append(f"override {where}: not in the generated spec (renamed or removed in the docs?). "
-                          "Fix the override, or mark it `$add: true` if it is meant to add something new")
+            errors.append(
+                f"override {where}: not in the generated spec (renamed or removed in the docs?). "
+                "Fix the override, or mark it `$add: true` if it is meant to add something new"
+            )
             continue
         if v is None:
             base.pop(k, None)
-        elif isinstance(v, dict) and isinstance(base.get(k), dict) and not v.get("$replace") and not add:
+        elif (
+            isinstance(v, dict)
+            and isinstance(base.get(k), dict)
+            and not v.get("$replace")
+            and not add
+        ):
             deep_merge(base[k], v, path + (str(k),))
         else:
             if isinstance(v, dict):
@@ -746,11 +923,18 @@ def deep_merge(base, over, path=()):
 
 def merge_ops(a, b):
     """Two doc pages for the same method + path (e.g. sampleSet:polymerize)."""
-    name_a, name_b = (re.sub(r"\W+", "_", o["summary"]).strip("_").lower() for o in (a, b))
+    name_a, name_b = (
+        re.sub(r"\W+", "_", o["summary"]).strip("_").lower() for o in (a, b)
+    )
     a["summary"] = f"{a['summary']} / {b['summary']}"
-    a["description"] = (a.get("description", "") + "\n\n---\n\n" + b.get("description", "")).strip()
+    a["description"] = (
+        a.get("description", "") + "\n\n---\n\n" + b.get("description", "")
+    ).strip()
     a.setdefault("x-externalDocs-more", []).append(b["externalDocs"]["url"])
-    for loc in (("requestBody", "content", "application/json"), ("responses", "200", "content", "application/json")):
+    for loc in (
+        ("requestBody", "content", "application/json"),
+        ("responses", "200", "content", "application/json"),
+    ):
         sa, sb = a, b
         for k in loc:
             sa, sb = (sa or {}).get(k), (sb or {}).get(k)
@@ -762,14 +946,21 @@ def merge_ops(a, b):
         for k, texts in pb.get(NOTES_KEY, {}).items():
             for t in texts:
                 note(pa, k, t)
-        ra, rb = set(sa["schema"].get("required", [])), set(sb["schema"].get("required", []))
+        ra, rb = set(sa["schema"].get("required", [])), set(
+            sb["schema"].get("required", [])
+        )
         if ra & rb:
             sa["schema"]["required"] = [k for k in sa["schema"]["required"] if k in rb]
         else:
             sa["schema"].pop("required", None)
         if "example" in sa and "example" in sb:
-            sa["examples"] = {name_a: {"summary": a["summary"].split(" / ")[0], "value": sa.pop("example")},
-                              name_b: {"summary": b["summary"], "value": sb["example"]}}
+            sa["examples"] = {
+                name_a: {
+                    "summary": a["summary"].split(" / ")[0],
+                    "value": sa.pop("example"),
+                },
+                name_b: {"summary": b["summary"], "value": sb["example"]},
+            }
     return a
 
 
@@ -788,7 +979,9 @@ def main():
     catalog = load_catalog()
     for doc_id in op_ids:
         if doc_id not in catalog:
-            errors.append(f"operationIds: page {doc_id!r} is no longer in the catalog (renamed or removed?)")
+            errors.append(
+                f"operationIds: page {doc_id!r} is no longer in the catalog (renamed or removed?)"
+            )
 
     spec = copy.deepcopy(overrides.pop("base"))
     spec.setdefault("paths", {})
@@ -818,20 +1011,27 @@ def main():
         key = op["operationId"] if built["webhook"] else built["path"]
         if built["webhook"]:
             op["security"] = []
-            note(target, key, "DECISION: the page's prototype URL is your own server (e.g. https://www.example.com"
-                              "/healthkit/notifications). Huawei calls it, so it is a webhook, not a path. No OAuth "
-                              "(security: []): requests are signed via the x-notification-signature header. The "
-                              "common error responses are left out because your server sends the response.")
+            note(
+                target,
+                key,
+                "DECISION: the page's prototype URL is your own server (e.g. https://www.example.com"
+                "/healthkit/notifications). Huawei calls it, so it is a webhook, not a path. No OAuth "
+                "(security: []): requests are signed via the x-notification-signature header. The "
+                "common error responses are left out because your server sends the response.",
+            )
         item = target.setdefault(key, {})
         if built["method"] in item:
             first = item[built["method"]]
             first_summary, first_url = first["summary"], first["externalDocs"]["url"]
             merge_ops(first, op)
-            note(item, built["method"],
-                 f"DECISION: two doc pages document {built['method'].upper()} {key}: '{first_summary}' and "
-                 f"'{title}'. They are merged into one operation: the union of the body properties, required = "
-                 f"fields required on both pages, and both examples kept. The second page's URL is in "
-                 f"x-externalDocs-more.")
+            note(
+                item,
+                built["method"],
+                f"DECISION: two doc pages document {built['method'].upper()} {key}: '{first_summary}' and "
+                f"'{title}'. They are merged into one operation: the union of the body properties, required = "
+                f"fields required on both pages, and both examples kept. The second page's URL is in "
+                f"x-externalDocs-more.",
+            )
         else:
             item[built["method"]] = op
 
@@ -854,6 +1054,7 @@ def main():
         elif isinstance(x, list):
             for i in x:
                 yield from refs(i)
+
     for r in sorted(set(refs(spec))):
         node = spec
         for part in r[2:].split("/"):
@@ -870,23 +1071,67 @@ def main():
         sys.exit(1)
 
     class Dumper(yaml.SafeDumper):
+        """Emit the layout of the `yamlfmt` pre-commit hook (ruamel mapping=4, sequence=6,
+        offset=4): mappings indented by 4, the "- " of a sequence indented by 4 under its parent
+        key, and the content of an item 2 columns right of its dash."""
+
         def ignore_aliases(self, data):
             return True
 
+        def expect_block_sequence(self):
+            # in an item ("- - x") the dash follows the parent's dash; elsewhere it is indented
+            self.indents.append(self.indent)
+            base = self.indent or 0
+            self.indent = base + (2 if self.sequence_context else self.best_indent)
+            self.state = self.expect_first_block_sequence_item
+
+        def expect_block_mapping(self):
+            if self.sequence_context:  # first key right after the "- "
+                self.indents.append(self.indent)
+                self.indent += 2
+                self.state = self.expect_first_block_mapping_key
+            else:
+                super().expect_block_mapping()
+
+    # YAML 1.2 (OpenAPI 3.1, ruamel/yamlfmt) reads these as numbers where PyYAML's YAML 1.1
+    # resolver sees strings and leaves them unquoted, e.g. `+0800` (yamlfmt turns it into `0800`).
+    yaml12_number = re.compile(
+        r"[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+"
+        r"|[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?"
+        r"|[-+]?\.(inf|Inf|INF)|\.(nan|NaN|NAN)"
+    )
+
     def str_repr(dumper, data):
         style = "|" if "\n" in data else None
+        if style is None and yaml12_number.fullmatch(data):
+            style = "'"
         return dumper.represent_scalar("tag:yaml.org,2002:str", data, style=style)
+
     Dumper.add_representer(str, str_repr)
+    Dumper.add_representer(  # `key:` rather than `key: null`, as yamlfmt writes it
+        type(None), lambda d, _: d.represent_scalar("tag:yaml.org,2002:null", "")
+    )
     notes = pop_notes(spec)
-    text = yaml.dump(spec, Dumper=Dumper, sort_keys=False, allow_unicode=True, width=120)
-    text = insert_comments(text, notes)
+    text = yaml.dump(
+        spec,
+        Dumper=Dumper,
+        sort_keys=False,
+        allow_unicode=True,
+        indent=4,
+        width=150,
+        explicit_start=True,
+    )
+    text = insert_comments(text.removeprefix("---\n"), notes)
     header = (ROOT / "tools" / "spec_header.txt").read_text().rstrip("\n")
     header = "\n".join(("# " + l).rstrip() for l in header.split("\n"))
-    pathlib.Path(args.out).write_text(header + "\n\n" + text)
+    pathlib.Path(args.out).write_text("---\n" + header + "\n\n" + text)
     for w in dict.fromkeys(warnings):
         print("WARN", w, file=sys.stderr)
-    print(f"wrote {args.out}: {sum(len(v) for v in spec['paths'].values())} operations, "
-          f"{len(spec.get('webhooks', {}))} webhooks, {len(models)} schemas", file=sys.stderr)
+    print(
+        f"wrote {args.out}: {sum(len(v) for v in spec['paths'].values())} operations, "
+        f"{len(spec.get('webhooks', {}))} webhooks, {len(models)} schemas",
+        file=sys.stderr,
+    )
 
 
 if __name__ == "__main__":

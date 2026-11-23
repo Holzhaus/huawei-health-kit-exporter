@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Jan Holthuis <jan.holthuis@rub.de>
+#
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of
+# the MPL was not distributed with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
+#
+# SPDX-License-Identifier: MPL-2.0
+
 # Rebuild openapi.yaml from the live Huawei docs:
 # fetch catalog + pages -> parse -> build -> check examples.
 # docs/ is a throwaway cache (not committed); it is recreated on every run.

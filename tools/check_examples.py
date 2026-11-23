@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Jan Holthuis <jan.holthuis@rub.de>
+#
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of
+# the MPL was not distributed with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
+#
+# SPDX-License-Identifier: MPL-2.0
+
 """Validate every JSON example in an OpenAPI spec against its schema.
 
 Strict mode (default) treats objects as closed (additionalProperties: false unless the
@@ -7,6 +14,7 @@ documented tables.
 
 Usage: check_examples.py [openapi.yaml] [--loose]
 """
+
 import copy
 import sys
 
@@ -49,7 +57,10 @@ def main():
             close_objects(schema)
         root = {**schema, "components": components}
         try:
-            errors = sorted(Draft202012Validator(root).iter_errors(value), key=lambda e: list(e.path))
+            errors = sorted(
+                Draft202012Validator(root).iter_errors(value),
+                key=lambda e: list(e.path),
+            )
         except Exception as e:  # e.g. unresolved $ref
             print(f"{where}: cannot validate: {str(e).splitlines()[0][:200]}")
             return 1
@@ -67,17 +78,25 @@ def main():
                 if method not in METHODS:
                     continue
                 name = op.get("operationId", f"{method} {path}")
-                media = (op.get("requestBody") or {}).get("content", {}).get("application/json")
+                media = (
+                    (op.get("requestBody") or {})
+                    .get("content", {})
+                    .get("application/json")
+                )
                 if media:
                     for ex_name, ex in examples_of(media):
                         checked += 1
-                        total += check(f"{name} request[{ex_name}]", media["schema"], ex)
+                        total += check(
+                            f"{name} request[{ex_name}]", media["schema"], ex
+                        )
                 for code, resp in op.get("responses", {}).items():
                     media = (resp.get("content") or {}).get("application/json")
                     if media:
                         for ex_name, ex in examples_of(media):
                             checked += 1
-                            total += check(f"{name} {code}[{ex_name}]", media["schema"], ex)
+                            total += check(
+                                f"{name} {code}[{ex_name}]", media["schema"], ex
+                            )
     print(f"{checked} examples checked, {total} errors", file=sys.stderr)
     sys.exit(1 if total else 0)
 
