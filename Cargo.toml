@@ -9,7 +9,14 @@ authors = ["Jan Holthuis <jan.holthuis@rub.de>"]
 readme = "README.md"
 keywords = ["huawei", "health", "openapi", "api-client"]
 categories = ["api-bindings", "web-programming::http-client"]
-include = ["/build.rs", "/src", "/openapi.yaml", "/openapi-to-rust.toml", "/README.md"]
+include = [
+    "/build.rs",
+    "/src",
+    "/openapi.yaml",
+    "/openapi-to-rust.toml",
+    "/data-types.yaml",
+    "/README.md",
+]
 
 [dependencies]
 futures-util = "0.3"
@@ -22,3 +29,5 @@ thiserror = "2"
 
 [build-dependencies]
 openapi-to-rust = { version = "0.24", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_yaml = "0.9"

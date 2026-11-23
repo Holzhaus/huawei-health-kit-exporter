@@ -15,7 +15,7 @@
 //! # Example
 //!
 //! ```no_run
-//! use huawei_health_kit::HttpClient;
+//! use huawei_health_kit::{HttpClient, data_types};
 //!
 //! # async fn example() -> Result<(), Box<dyn std::error::Error>> {
 //! // An OAuth 2.0 access token for the user's HUAWEI ID, with the scopes the calls need.
@@ -23,7 +23,7 @@
 //!
 //! let collectors = client
 //!     .list_data_collectors_builder()
-//!     .data_type_name("com.huawei.continuous.steps.delta")
+//!     .data_type_name(data_types::CONTINUOUS_STEPS_DELTA)
 //!     .send()
 //!     .await?;
 //! for collector in collectors.data_collector {
@@ -32,6 +32,9 @@
 //! # Ok(())
 //! # }
 //! ```
+//!
+//! Data type names, such as `com.huawei.continuous.steps.delta` above, are available as constants
+//! in [`data_types`], which also documents the OAuth scopes each one needs.
 //!
 //! # Downloading health records
 //!
@@ -57,7 +60,7 @@
 //! ```no_run
 //! use std::time::{Duration, SystemTime, UNIX_EPOCH};
 //!
-//! use huawei_health_kit::{HttpClient, SamplePointValue};
+//! use huawei_health_kit::{HttpClient, SamplePointValue, data_types};
 //!
 //! /// Converts a point in time to the API's timestamp format: nanoseconds since the Unix epoch.
 //! fn to_nanos(time: SystemTime) -> i64 {
@@ -91,10 +94,10 @@
 //!     .get_health_records_by_data_type_builder(
 //!         start_time,
 //!         end_time,
-//!         "com.huawei.continuous.ecg_record",
+//!         data_types::CONTINUOUS_ECG_RECORD,
 //!     )
 //!     // Also return the detail data linked to each record.
-//!     .sub_data_type(vec!["com.huawei.continuous.ecg_detail".to_owned()])
+//!     .sub_data_type(vec![data_types::CONTINUOUS_ECG_DETAIL.to_owned()])
 //!     .send()
 //!     .await?;
 //!
@@ -120,7 +123,7 @@
 //!
 //! ```no_run
 //! # use std::time::{Duration, SystemTime, UNIX_EPOCH};
-//! use huawei_health_kit::{HealthRecord, HttpClient};
+//! use huawei_health_kit::{HealthRecord, HttpClient, data_types};
 //!
 //! # fn to_nanos(time: SystemTime) -> i64 {
 //! #     i64::try_from(time.duration_since(UNIX_EPOCH).unwrap().as_nanos()).unwrap()
@@ -132,7 +135,7 @@
 //! # let end_time = to_nanos(now);
 //! let collectors = client
 //!     .list_data_collectors_builder()
-//!     .data_type_name("com.huawei.continuous.ecg_record")
+//!     .data_type_name(data_types::CONTINUOUS_ECG_RECORD)
 //!     .send()
 //!     .await?;
 //!
@@ -169,7 +172,7 @@
 //! use std::collections::BTreeMap;
 //! use std::time::{Duration, SystemTime, UNIX_EPOCH};
 //!
-//! use huawei_health_kit::{ApiOpError, HealthRecord, HttpClient};
+//! use huawei_health_kit::{ApiOpError, HealthRecord, HttpClient, data_types};
 //!
 //! # fn to_nanos(time: SystemTime) -> i64 {
 //! #     i64::try_from(time.duration_since(UNIX_EPOCH).unwrap().as_nanos()).unwrap()
@@ -189,7 +192,7 @@
 //!         .get_health_records_by_data_type_builder(
 //!             to_nanos(window_start),
 //!             to_nanos(window_end),
-//!             "com.huawei.continuous.ecg_record",
+//!             data_types::CONTINUOUS_ECG_RECORD,
 //!         )
 //!         .send()
 //!         .await;
@@ -219,3 +222,19 @@
 include!(concat!(env!("OUT_DIR"), "/generated.rs"));
 
 pub use generated::*;
+
+/// Health Kit data type names, for the `dataTypeName` and `dataType` values of the API.
+///
+/// Each constant holds one name, e.g. [`CONTINUOUS_STEPS_DELTA`][steps] is
+/// `"com.huawei.continuous.steps.delta"`. A constant is named after its data type without the
+/// `com.huawei.` prefix, and documents the doc page that describes the data type's fields and
+/// the OAuth scopes it needs. [`ALL`](data_types::ALL) lists every name.
+///
+/// The names are generated at build time from `data-types.yaml`, which `tools/rebuild.sh`
+/// extracts from the [Data Types][docs] section of the Huawei developer guide.
+///
+/// [steps]: data_types::CONTINUOUS_STEPS_DELTA
+/// [docs]: https://developer.huawei.com/consumer/en/doc/HMSCore-Guides/restful-data-type-0000001131423768
+pub mod data_types {
+    include!(concat!(env!("OUT_DIR"), "/data_types.rs"));
+}

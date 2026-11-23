@@ -13,6 +13,7 @@ comes from a JSON backend, which this script calls directly.
 
 Usage:
   fetch_docs.py tree <rootDocId>          # print the catalog subtree below a page
+                                          # (--catalog HMSCore-Guides for guide pages)
   fetch_docs.py page <docId> [<docId>..]  # write <docId>.txt to --out (default: docs/)
 """
 
@@ -26,7 +27,7 @@ import urllib.request
 BASE = (
     "https://svc-drcn.developer.huawei.com/community/servlet/consumer/cn/documentPortal"
 )
-CATALOG = "HMSCore-References"
+DEFAULT_CATALOG = "HMSCore-References"
 
 
 def post(endpoint, payload):
@@ -51,10 +52,10 @@ def to_text(markup):
     return re.sub(r"\n[ |]*\n+", "\n", t)
 
 
-def tree(root_id):
+def tree(root_id, catalog):
     nodes = post(
         "getCatalogTree",
-        {"objectId": root_id, "language": "en", "catalogName": CATALOG},
+        {"objectId": root_id, "language": "en", "catalogName": catalog},
     )
     nodes = nodes["catalogTreeList"]
 
@@ -73,7 +74,7 @@ def tree(root_id):
 
     root = find(nodes)
     if not root:
-        raise SystemExit(f"{root_id} not found in catalog {CATALOG}")
+        raise SystemExit(f"{root_id} not found in catalog {catalog}")
     walk([root], 0)
 
 
@@ -96,5 +97,6 @@ if __name__ == "__main__":
     ap.add_argument("cmd", choices=["tree", "page"])
     ap.add_argument("ids", nargs="+")
     ap.add_argument("--out", type=pathlib.Path, default=pathlib.Path("docs"))
+    ap.add_argument("--catalog", default=DEFAULT_CATALOG)
     a = ap.parse_args()
-    tree(a.ids[0]) if a.cmd == "tree" else page(a.ids, a.out)
+    tree(a.ids[0], a.catalog) if a.cmd == "tree" else page(a.ids, a.out)
