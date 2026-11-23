@@ -1,0 +1,314 @@
+# Hand-maintained input for build_spec.py.
+#
+#   base:            skeleton of the spec; generated paths/tags/schemas are added to it
+#   operationIds:    docId -> operationId
+#   extraParameters: operationId -> parameters appended to the generated ones
+#   everything else is deep-merged over the generated spec at the end
+#     (a key set to null deletes it; a dict containing `$replace: true` replaces instead of merging)
+#
+# `$comment: ...` in any dict is written to openapi.yaml as a comment above that dict's key.
+# Start it with CONTRADICTION: or DECISION: (see tools/spec_header.txt).
+#
+# Overrides must match the generated spec, or the build fails. This catches renames and removals in the docs.
+# A dict that adds something the docs lack needs `$add: true`; without it, a key missing from the
+# generated spec is an error. `$add: true` on a key the docs now cover is also an error.
+
+base:
+  openapi: 3.1.0
+  info:
+    title: Huawei Health Service Kit REST API
+    version: v2
+    summary: Cloud REST API of Huawei Health Service Kit (Health Kit).
+    description: |
+      Unofficial OpenAPI description generated from the Huawei developer documentation
+      (HMS Core > App Services > Health Kit > REST) by `tools/build_spec.py`.
+
+      General conventions:
+      - `startTime` / `endTime` are Unix epoch **nanoseconds** unless stated otherwise;
+        `modifyTime`, `createTime` and similar are usually **milliseconds**. Check the field descriptions.
+      - Bodies are `application/json`, except route import (`PUT /routeInfos`), which takes GPX XML.
+      - Requests with large bodies may be gzip-compressed (`Content-Encoding: gzip`).
+    $comment: >-
+      CONTRADICTION: the API Usage and Common Parameters pages say only application/json is supported, but
+      'API for Importing Routes' requires Content-type application/xml (GPX). The description says so.
+  externalDocs:
+    description: Health Kit REST API reference
+    url: https://developer.huawei.com/consumer/en/doc/HMSCore-References/api_server-0000001050116803
+  servers:
+    - url: https://health-api.cloud.huawei.com/healthkit/v2
+  security:
+    - huaweiOAuth: []
+  paths: {}
+  components:
+    securitySchemes:
+      $comment: >-
+        DECISION: the REST pages only say 'Authorization: Bearer <access_token>, see Authentication'.
+        The authorize/token URLs below are the standard HUAWEI ID (Account Kit) OAuth 2.0 v3 endpoints;
+        they do not come from the Health Kit REST pages. Scopes depend on the data type and are listed
+        on the Health Kit scope pages, not per endpoint, so `scopes` is left empty.
+      huaweiOAuth:
+        type: oauth2
+        description: |
+          HUAWEI ID OAuth 2.0 (authorization code flow). Send the access token as
+          `Authorization: Bearer <access_token>`. Required scopes depend on the
+          health data type being read or written.
+        flows:
+          authorizationCode:
+            authorizationUrl: https://oauth-login.cloud.huawei.com/oauth2/v3/authorize
+            tokenUrl: https://oauth-login.cloud.huawei.com/oauth2/v3/token
+            refreshUrl: https://oauth-login.cloud.huawei.com/oauth2/v3/token
+            scopes: {}
+    parameters:
+      $comment: >-
+        DECISION: Accept-Encoding and Content-Encoding (gzip) from the Common Parameters page are standard
+        HTTP headers and are not modeled; info.description mentions gzip.
+      XClientId:
+        name: x-client-id
+        in: header
+        required: false
+        description: App ID allocated by HUAWEI Developers. Used by the server for gray routing. Recommended.
+        schema:
+          type: string
+      XVersion:
+        $comment: >-
+          CONTRADICTION: the Common Parameters page marks x-version as Mandatory = Yes, but every endpoint
+          page marks it No ('recommended'). Modeled as optional, following the endpoint pages.
+        name: x-version
+        in: header
+        required: false
+        description: |
+          Software version of the calling app, used for gray release. Recommended.
+          Format: `OS_App type_Version number displayed on the app screen`, e.g. `and_wear_2.0.0.301`.
+        schema:
+          type: string
+        example: and_wear_2.0.0.301
+      XCallerTraceId:
+        name: x-caller-trace-id
+        in: header
+        required: false
+        description: Request tracing ID connecting the request chain between caller and server. Recommended.
+        schema:
+          type: string
+    headers:
+      XHealthAppPrivacy:
+        $comment: >-
+          DECISION: several pages document this response header with the same text, so it is one shared
+          header. The int values become an enum.
+        description: |
+          Whether the user has granted authorization in the Huawei Health app:
+          - `1`: granted
+          - `2`: not granted
+          - `3`: not a Huawei Health app user (authorization not required)
+        required: true
+        schema:
+          type: integer
+          enum: [1, 2, 3]
+    responses:
+      $comment: >-
+        DECISION: from the Result Codes page (HTTP code, name and solution text). No error body is
+        documented anywhere, so these responses have no content. Conflict (409) is defined but not attached,
+        because no endpoint page says which operations can return it.
+      BadRequest:
+        description: SC_BAD_REQUEST – Incorrect parameter.
+      Unauthorized:
+        description: SC_UNAUTHORIZED – Authentication failed. Check the access token in the Authorization header.
+      Forbidden:
+        description: |
+          SC_FORBIDDEN – Request rejected. Insufficient scopes, unsupported country/region,
+          cross-domain request, more than 100 beta users for a beta app, modifying data not
+          created by the current app, package name not matching the client ID, unsupported
+          data type, or the data collector does not exist.
+      NotFound:
+        description: SC_NOT_FOUND – Service not found. Verify that the request URI is correct.
+      Conflict:
+        description: SC_CONFLICT – The data already exists.
+      InternalServerError:
+        description: SC_INTERNAL_SERVER_ERROR – Internal service error.
+      ServiceUnavailable:
+        description: SC_SERVICE_UNAVAILABLE – Server unreachable. Try again later.
+
+operationIds:
+  datacollectors_create-0000001050114852: createDataCollector
+  datacollectors_delete-0000001050116805: deleteDataCollector
+  datacollectors_update-0000001050114854: updateDataCollector
+  datacollectors_get-0000001050116807: getDataCollector
+  datacollectors_list-0000001050114856: listDataCollectors
+  datacollectors_samplesets_history-0000001050116809: getSampleSetHistory
+  datacollectors_samplesets_patch-0000001050114858: uploadSampleSet
+  datacollectors_samplesets_get-0000001050116811: getSampleSet
+  datacollectors_samplesets_delete-0000001050114860: deleteSampleSet
+  sampleset_polymerize_detailed-0000001050114864: polymerizeSampleSets
+  sampleset_polymerize_aggregated-0000001176294110: polymerizeSampleSets
+  sampleset_daily_polymerize-0000001078113560: dailyPolymerizeSampleSets
+  latest-sampleset-0000001078273166: getLatestSamplePoints
+  querying-daily-activity-statistics-0000001572908385: getDailyActivitySummary
+  activityrecords_update-0000001050116813: putActivityRecord
+  activityrecords_list-0000001050114862: listActivityRecords
+  query-sports-target-0000001657230865: listSampleConfigs
+  activityrecords_delete-0000001050116815: deleteActivityRecord
+  delete-ac-rec-by-clientid-0000001063007930: deleteAllActivityRecords
+  health-record-create-0000001096044054: uploadHealthRecords
+  health-record-delete-0000001142963891: deleteHealthRecords
+  get-health-record-by-timespan-0000001096203878: getHealthRecordsByTimespan
+  get-health-record-by-datatype-0000001142843917: getHealthRecordsByDataType
+  get-privacy-records-0000001058868980: getPrivacyRecords
+  deleteall-by-datatype-clientid-0000001063167930: deleteAllDataCollectorsByDataType
+  get-scopes-0000001059712559: getConsents
+  cancel-scopes-0000001059462192: cancelConsents
+  subscriber-records-0000001088575341: upsertSubscription
+  subscriber-records-delete-0000001088889043: deleteSubscription
+  subscriber-records-condition-delete-0000001076749758: deleteSubscriptionsByEventType
+  subscriber-records-list-0000001088432141: listSubscriptions
+  event-notifications-0000001283100022: getSubscriptionAchievedRecords
+  subscriber-event-0000001076878214: eventNotification
+  query-the-synchronization-time-0000001530282026: getCloudSyncReceipts
+  importing-workout-routes-0000001186885126: importRoute
+  running-course-import-0000001466211973: createWorkout
+  running-batch-course-import-0000002524377452: batchCreateWorkouts
+  running-course-update-0000001466331973: updateWorkout
+  events-import-0000002555596457: importEvent
+  query-latest-running-data-0000002091616601: getLatestAthleticPerformance
+  query-historical-running-data-0000002091538021: getAthleticPerformanceHistory
+  query-health-trends-0000002039289036: getHealthTrends
+  query-personal-scores-0000002048084148: getSportReports
+  query-personal-info-0000002490975636: getUserBasicInfo
+
+extraParameters:
+  listActivityRecords:
+    - $comment: >-
+        DECISION: added by hand. The page's text says that when hasMoreData is true, more records come
+        from `/activityRecords?cursor=***`, but `cursor` is missing from its Query Parameters table.
+      name: cursor
+      in: query
+      required: false
+      description: |
+        Pagination marker. When the response has `hasMoreData: true`, request more records with
+        `?cursor=<cursor from the response>`. Only mentioned in the page text, not in its parameter table.
+      schema:
+        type: string
+
+# ------------------------------------------------------------------ fixes
+
+components:
+  schemas:
+    MessageResp:
+      $add: true
+      $comment: >-
+        CONTRADICTION: 'Querying the Time of the Most Recent Data Sync' types its body as MessageResp and
+        says 'see the MessageResp data model', but the Data Model page has no such model. Defined here from
+        that page's response example (openId, dataType, latestSyncTime). latestSyncTime is in milliseconds,
+        per the comment in the example.
+      type: object
+      description: Data sync receipt. Not in the Data Model page; derived from the documented example.
+      properties:
+        openId:
+          type: string
+          description: OpenID of the user.
+        dataType:
+          type: string
+          description: Data type the sync time applies to (`all`).
+        latestSyncTime:
+          type: integer
+          format: int64
+          description: Timestamp of the most recent data sync, in milliseconds.
+
+    DataType:
+      $comment: >-
+        CONTRADICTION: the DataType table marks `field` as Mandatory, but its own note says Health Kit writes
+        `field` for public (com.huawei.*) data types, and the create/update data collector examples leave it
+        out. Only `name` is required here.
+      required: [name]
+
+    SampleSet:
+      $comment: >-
+        CONTRADICTION: the SampleSet table marks startTime, endTime and timeZone as Mandatory, but the
+        examples of 'Querying Sampling Data Details/Statistics', '... of Multiple Days' and 'Querying
+        Sampling Datasets Within a Duration' leave them out. Only dataCollectorId and samplePoints are
+        required here.
+      required: [dataCollectorId, samplePoints]
+
+    HealthRecord:
+      properties:
+        timeZone:
+          $add: true
+          $comment: >-
+            CONTRADICTION: not in the HealthRecord data model table, but every health record in the upload
+            request/response examples has it. Added as optional.
+          type: string
+          description: |
+            Time zone, e.g. `+0800`. Not listed in the HealthRecord data model, but present in the
+            upload request and response examples.
+
+    PaceSummary:
+      properties:
+        sportHealthPaceMap:
+          $add: true
+          $comment: >-
+            CONTRADICTION: not in the PaceSummary data model table, but present in both activity record
+            examples ('Creating/Updating an Activity Record'). Added with the shape the example shows
+            (string keys, number values); meaning undocumented.
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+          description: Undocumented; present in the activity record examples.
+
+    ScopeLangItem:
+      properties:
+        appName:
+          $comment: >-
+            CONTRADICTION: the ScopeLangItem table types appName as Long, but it is described as 'App name'
+            and the 'Querying the Scopes Granted to an App' example has "Test02". Changed to string.
+          type: string
+          format: null
+        authTime:
+          $comment: >-
+            DECISION: the table only says 'Time when the authorization is granted' (String). The example
+            value "1603528607" is a Unix timestamp in seconds, so the description says so. The type stays
+            string.
+          description: Time when the authorization is granted (Unix epoch seconds, as a string in the example).
+
+    Subscription:
+      properties:
+        goalInfo:
+          $comment: >-
+            CONTRADICTION: typed as the GoalInfo object, but the subscription examples have "goalInfo": "null"
+            (a string). The generator reads such strings as JSON null, and the schema allows null for
+            subscriptions without a goal.
+          $replace: true
+          description: Goal information. `null` for subscriptions without a goal.
+          anyOf:
+            - $ref: '#/components/schemas/GoalInfo'
+            - type: 'null'
+        alarmThreshold:
+          $add: true
+          $comment: >-
+            CONTRADICTION: not in the Subscription data model table, but present ("null") in the
+            'Querying Subscription Records' and 'Deleting a Subscription Record' examples. Added without a
+            type, because only null is ever shown.
+          description: Undocumented; present (as null) in the subscription examples.
+
+paths:
+  /cloudSyncMessages/receipts:
+    get:
+      $comment: >-
+        CONTRADICTION: the page's Data Format row says 'Request: Content-Type: application/xml', but this is
+        a GET without a body, and its Request Header table says application/json. Treated as a plain GET.
+  /healthTrends:
+    get:
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  resultCode:
+                    $add: true
+                    $comment: >-
+                      CONTRADICTION: missing from this page's Response Body table, but present in its example.
+                      Definition copied from 'Querying Personal Score Report', which documents it.
+                    type: integer
+                    format: int32
+                    description: |
+                      If the operation is successful, 0 is returned. Not in this page's table, but present in its
+                      example (and documented on "Querying Personal Score Report").
