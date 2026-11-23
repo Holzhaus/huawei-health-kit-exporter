@@ -1,0 +1,23 @@
+# Configuration for the Rust client that build.rs generates from openapi.yaml at build time.
+# Paths are relative to this file. `output_dir` is ignored: build.rs writes into OUT_DIR.
+# The base URL comes from the spec's `servers` entry.
+
+[generator]
+spec_path = "openapi.yaml"
+output_dir = "src/generated"
+module_name = "huawei_health_kit"
+
+# Adds a `<operation>_builder()` next to each operation with more than `threshold` optional values
+# (most operations carry the optional x-client-id, x-version and x-caller-trace-id headers).
+[generator.builders]
+enabled = true
+threshold = 3
+
+[features]
+enable_async_client = true
+enable_sse_client = false
+
+# Sent as `Authorization: Bearer <token>`; set the token with `HttpClient::with_api_key`.
+[http_client.auth]
+type = "Bearer"
+header_name = "Authorization"

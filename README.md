@@ -3,6 +3,32 @@
 Unofficial OpenAPI 3.1 description of the [Huawei Health Service Kit REST API](https://developer.huawei.com/consumer/en/doc/HMSCore-References/api_server-0000001050116803),
 generated from the developer documentation: `openapi.yaml`.
 
+The repository is also a Rust crate, `huawei-health-kit`, with a typed async client for the API.
+
+## Rust client
+
+The client is generated from `openapi.yaml` by [openapi-to-rust](https://crates.io/crates/openapi-to-rust)
+during the build (`build.rs`), into Cargo's `OUT_DIR`. Generated code is not committed, so a change
+to the spec shows up in the client on the next `cargo build`. Generator settings are in
+`openapi-to-rust.toml`.
+
+```rust
+use huawei_health_kit::HttpClient;
+
+let client = HttpClient::new().with_api_key(access_token); // sent as `Authorization: Bearer ...`
+let collectors = client
+    .list_data_collectors_builder()
+    .data_type_name("com.huawei.continuous.steps.delta")
+    .send()
+    .await?;
+```
+
+Every operation is a method on `HttpClient`, named after its `operationId` in snake case. Operations
+with more than three optional values also get a `*_builder()` variant with named setters.
+
+To read the generated source, run `cargo doc --open`, or look in
+`target/debug/build/huawei-health-kit-*/out/generated/`.
+
 ## Regenerating
 
 ```sh
