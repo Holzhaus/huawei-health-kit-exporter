@@ -6,7 +6,7 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
-# Rebuild openapi.yaml and data-types.yaml from the live Huawei docs:
+# Rebuild huawei-health-kit/openapi.yaml and huawei-health-kit/data-types.yaml from the live Huawei docs:
 # fetch catalog + pages -> parse -> build -> check examples.
 # docs/ is a throwaway cache (not committed); it is recreated on every run.
 set -euo pipefail

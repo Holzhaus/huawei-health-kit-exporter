@@ -16,7 +16,7 @@ clap = { version = "4.5", features = ["derive"] }
 dirs = "6"
 dotenvy = "0.15"
 getrandom = "0.3"
-huawei-health-kit = { version = "0.1.0", path = ".." }
+huawei-health-kit = { version = "0.1.0", path = "../huawei-health-kit" }
 open = "5"
 reqwest = { version = "0.13", default-features = false, features = ["form", "json", "rustls"] }
 serde = { version = "1", features = ["derive"] }

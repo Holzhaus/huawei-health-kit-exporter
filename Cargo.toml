@@ -1,44 +1,9 @@
-# The client crate stays at the root, next to openapi.yaml and data-types.yaml, so that its
-# published package can include them.
 [workspace]
-members = [".", "huawei-health-kit-exporter"]
+resolver = "3"
+members = ["huawei-health-kit", "huawei-health-kit-exporter"]
 
 [workspace.package]
 edition = "2024"
 rust-version = "1.88"
 license = "MPL-2.0"
 authors = ["Jan Holthuis <jan.holthuis@rub.de>"]
-
-[package]
-name = "huawei-health-kit"
-version = "0.1.0"
-edition.workspace = true
-rust-version.workspace = true
-description = "Unofficial typed async client for the Huawei Health Service Kit REST API"
-license.workspace = true
-authors.workspace = true
-readme = "README.md"
-keywords = ["huawei", "health", "openapi", "api-client"]
-categories = ["api-bindings", "web-programming::http-client"]
-include = [
-    "/build.rs",
-    "/src",
-    "/openapi.yaml",
-    "/openapi-to-rust.toml",
-    "/data-types.yaml",
-    "/README.md",
-]
-
-[dependencies]
-futures-util = "0.3"
-reqwest = { version = "0.13", default-features = false, features = ["query", "rustls", "stream"] }
-reqwest-middleware = { version = "0.5", features = ["query"] }
-reqwest-tracing = "0.7"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-thiserror = "2"
-
-[build-dependencies]
-openapi-to-rust = { version = "0.24", default-features = false }
-serde = { version = "1", features = ["derive"] }
-serde_yaml = "0.9"

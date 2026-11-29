@@ -1,12 +1,13 @@
 # Huawei Health Kit REST API – OpenAPI spec
 
 Unofficial OpenAPI 3.1 description of the [Huawei Health Service Kit REST API](https://developer.huawei.com/consumer/en/doc/HMSCore-References/api_server-0000001050116803),
-generated from the developer documentation: `openapi.yaml`. `data-types.yaml` lists the Health Kit data
-type names (such as `com.huawei.continuous.steps.delta`), with their OAuth scopes.
+generated from the developer documentation: `huawei-health-kit/openapi.yaml`. `huawei-health-kit/data-types.yaml`
+lists the Health Kit data type names (such as `com.huawei.continuous.steps.delta`), with their OAuth scopes.
 
 The repository is also a Cargo workspace with two Rust crates:
 
-- `huawei-health-kit` (at the root): a typed async client for the API.
+- `huawei-health-kit`: a typed async client for the API. Its directory also holds the spec files,
+  so that the published crate can include them.
 - `huawei-health-kit-exporter`: a command-line tool that signs in with a HUAWEI ID and exports that
   user's health data as JSON.
 
@@ -80,7 +81,7 @@ scope the user did not grant, is reported and skipped. Run with `--help` for all
 tools/rebuild.sh
 ```
 
-This fetches the live docs into `docs/` and rebuilds `openapi.yaml` and `data-types.yaml`. `docs/` is a throwaway cache that
+This fetches the live docs into `docs/` and rebuilds `huawei-health-kit/openapi.yaml` and `huawei-health-kit/data-types.yaml`. `docs/` is a throwaway cache that
 is recreated on every run and is not committed. The script runs these steps:
 
 1. `fetch_docs.py tree` saves the catalog (the page list and sections) as `docs/catalog.txt`.
@@ -127,7 +128,7 @@ add a proper name to `operationIds`.
   extra parameters, and schema fixes. A fix that adds something the docs lack is marked `$add: true`.
 - Every contradiction found in the docs and every judgment call is a comment in `openapi.yaml`,
   directly above the line it concerns. The comments start with `CONTRADICTION:` or `DECISION:`
-  (`grep -n '# CONTRADICTION' openapi.yaml`). Decisions that apply everywhere are in the file
+  (`grep -n '# CONTRADICTION' huawei-health-kit/openapi.yaml`). Decisions that apply everywhere are in the file
   header (`tools/spec_header.txt`). The generator writes its own notes; for hand fixes, add a
   `$comment:` key next to the fix in `overrides.yaml`.
 - "Subscribing to Event Notifications" is a call Huawei makes to *your* server, so it is a
