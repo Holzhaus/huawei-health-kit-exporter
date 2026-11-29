@@ -13,7 +13,7 @@ Inputs:
   docs/parsed/*.json    parsed pages (parse_docs.py)
   tools/overrides.yaml  hand-written fixes, deep-merged over the generated spec
 
-Usage: build_spec.py [--out openapi.yaml]
+Usage: build_spec.py [--out huawei-health-kit/openapi.yaml]
 Prints warnings for anything it could not map (unknown types, unparsable examples, extra tables).
 Exits with an error, without writing, when an override no longer matches the generated spec (see
 deep_merge), an operationId/extraParameters entry points at a page or operation that no longer
@@ -968,7 +968,7 @@ def merge_ops(a, b):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(ROOT / "openapi.yaml"))
+    ap.add_argument("--out", default=str(ROOT / "huawei-health-kit" / "openapi.yaml"))
     args = ap.parse_args()
 
     overrides = yaml.safe_load((ROOT / "tools" / "overrides.yaml").read_text())

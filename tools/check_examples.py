@@ -12,7 +12,7 @@ Strict mode (default) treats objects as closed (additionalProperties: false unle
 schema says otherwise), which surfaces fields that appear in examples but not in the
 documented tables.
 
-Usage: check_examples.py [openapi.yaml] [--loose]
+Usage: check_examples.py [huawei-health-kit/openapi.yaml] [--loose]
 """
 
 import copy
@@ -46,7 +46,7 @@ def examples_of(media):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     strict = "--loose" not in sys.argv
-    spec = yaml.safe_load(open(args[0] if args else "openapi.yaml"))
+    spec = yaml.safe_load(open(args[0] if args else "huawei-health-kit/openapi.yaml"))
     components = copy.deepcopy(spec.get("components", {}))
     if strict:
         close_objects(components)

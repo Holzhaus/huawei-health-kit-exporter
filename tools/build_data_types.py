@@ -15,7 +15,7 @@ Inputs:
   docs/data-types/catalog.txt    catalog tree (fetch_docs.py tree --catalog HMSCore-Guides ...)
   docs/data-types/parsed/*.json  parsed pages (parse_docs.py docs/data-types)
 
-Usage: build_data_types.py [--out data-types.yaml]
+Usage: build_data_types.py [--out huawei-health-kit/data-types.yaml]
 
 A page introduces a data type in one of three ways:
   - "Name: <name>" below a heading such as "Atomic Sampling Detailed Data Types";
@@ -88,7 +88,7 @@ def entry(name, label, doc_id, title, section, scopes):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(ROOT / "data-types.yaml"))
+    ap.add_argument("--out", default=str(ROOT / "huawei-health-kit" / "data-types.yaml"))
     args = ap.parse_args()
 
     found, from_tables, mentioned = {}, {}, {}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="216" viewBox="0 0 216 216">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14B8A6"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <rect width="216" height="216" fill="url(#bg)"/>
+  <!-- heart -->
+  <path d="M108 170 C 60 136, 34 110, 34 80 C 34 58, 51 42, 72 42 C 87 42, 100 50, 108 63 C 116 50, 129 42, 144 42 C 165 42, 182 58, 182 80 C 182 110, 156 136, 108 170 Z"
+        fill="#FFFFFF"/>
+  <!-- pulse line -->
+  <polyline points="46,100 78,100 90,78 106,124 120,90 128,100 170,100"
+            fill="none" stroke="#1E7FD6" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- export badge -->
+  <circle cx="162" cy="162" r="30" fill="#0F172A" stroke="#FFFFFF" stroke-width="5"/>
+  <path d="M162 146 V172 M150 161 L162 173 L174 161" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
