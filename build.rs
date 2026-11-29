@@ -148,7 +148,7 @@ fn generate_data_types(input: &Path, output: &Path) -> Result<(), Box<dyn Error>
     writeln!(
         code,
         "/// The health record data types above (documented under *{HEALTH_RECORD_SECTION}*), \
-         which are read with the health record APIs, not of as sampling data."
+         which are read with the health record APIs, not as sampling data."
     )?;
     writeln!(code, "pub const HEALTH_RECORDS: &[&str] = &[")?;
     for data_type in &file.data_types {
