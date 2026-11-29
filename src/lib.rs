@@ -228,7 +228,9 @@ pub use generated::*;
 /// Each constant holds one name, e.g. [`CONTINUOUS_STEPS_DELTA`][steps] is
 /// `"com.huawei.continuous.steps.delta"`. A constant is named after its data type without the
 /// `com.huawei.` prefix, and documents the doc page that describes the data type's fields and
-/// the OAuth scopes it needs. [`ALL`](data_types::ALL) lists every name.
+/// the OAuth scopes it needs. [`ALL`](data_types::ALL) lists every name,
+/// [`HEALTH_RECORDS`](data_types::HEALTH_RECORDS) the health record ones, and
+/// [`READ_SCOPES`](data_types::READ_SCOPES) the scopes needed to read all of them.
 ///
 /// The names are generated at build time from `data-types.yaml`, which `tools/rebuild.sh`
 /// extracts from the [Data Types][docs] section of the Huawei developer guide.

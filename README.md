@@ -4,7 +4,11 @@ Unofficial OpenAPI 3.1 description of the [Huawei Health Service Kit REST API](h
 generated from the developer documentation: `openapi.yaml`. `data-types.yaml` lists the Health Kit data
 type names (such as `com.huawei.continuous.steps.delta`), with their OAuth scopes.
 
-The repository is also a Rust crate, `huawei-health-kit`, with a typed async client for the API.
+The repository is also a Cargo workspace with two Rust crates:
+
+- `huawei-health-kit` (at the root): a typed async client for the API.
+- `huawei-health-kit-exporter`: a command-line tool that signs in with a HUAWEI ID and exports that
+  user's health data as JSON.
 
 ## Rust client
 
@@ -32,6 +36,43 @@ The `data_types` module has a constant for every name in `data-types.yaml`, also
 
 To read the generated source, run `cargo doc --open`, or look in
 `target/debug/build/huawei-health-kit-*/out/generated/`.
+
+## Exporter
+
+`huawei-health-kit-exporter` downloads a user's data collectors, sampling data, health records and
+exercise records. It signs in as the user with the OAuth 2.0 authorization code flow: Health Kit
+only serves user data to a user's access token, not to an app-level (client credentials) token.
+
+Set up an app with Health Kit access on HUAWEI Developers, add a redirect URL, and put its
+credentials in `.env` (ignored by git):
+
+```sh
+CLIENT_ID=...
+CLIENT_SECRET=...
+# Optional. Must be one of the app's redirect URLs. Default: http://localhost:8080/callback
+REDIRECT_URI=http://localhost:8080/callback
+# Optional, separated by spaces or commas. Default: every Health Kit read scope. The app must be
+# approved for the scopes it requests.
+SCOPES=https://www.huawei.com/healthkit/step.read https://www.huawei.com/healthkit/sleep.read
+```
+
+Then:
+
+```sh
+cargo run -p huawei-health-kit-exporter -- login        # sign in once, in the browser
+cargo run -p huawei-health-kit-exporter -- export --since 2026-01-01 --out export
+```
+
+`login` opens the browser for consent. For a `http://localhost` (or loopback IP) redirect URL, the
+exporter receives the redirect itself; for any other URL, paste the URL the browser ends up on.
+The refresh token is valid for 180 days and is stored, readable only by you, in
+`~/.config/huawei-health-kit-exporter/token.json` (change it with `--token-file`). `export` refreshes
+the access token as needed, and signs in first if there is no stored sign-in.
+
+`export` covers the last 30 days by default (`--since`, `--until`), and can be limited to data types
+with `--data-type`. It writes `data-collectors.json` plus `sample-sets.jsonl`, `health-records.jsonl`
+and `activity-records.jsonl`, with one API object per line. A query that fails, for example for a
+scope the user did not grant, is reported and skipped. Run with `--help` for all options.
 
 ## Regenerating
 

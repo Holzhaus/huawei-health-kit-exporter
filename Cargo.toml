@@ -1,11 +1,22 @@
+# The client crate stays at the root, next to openapi.yaml and data-types.yaml, so that its
+# published package can include them.
+[workspace]
+members = [".", "huawei-health-kit-exporter"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.88"
+license = "MPL-2.0"
+authors = ["Jan Holthuis <jan.holthuis@rub.de>"]
+
 [package]
 name = "huawei-health-kit"
 version = "0.1.0"
-edition = "2024"
-rust-version = "1.88"
+edition.workspace = true
+rust-version.workspace = true
 description = "Unofficial typed async client for the Huawei Health Service Kit REST API"
-license = "MPL-2.0"
-authors = ["Jan Holthuis <jan.holthuis@rub.de>"]
+license.workspace = true
+authors.workspace = true
 readme = "README.md"
 keywords = ["huawei", "health", "openapi", "api-client"]
 categories = ["api-bindings", "web-programming::http-client"]

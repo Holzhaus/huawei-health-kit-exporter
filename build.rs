@@ -12,7 +12,7 @@
 //!   `openapi-to-rust generate --config openapi-to-rust.toml`, except for the output directory.
 //! - the `data_types` constants, from `data-types.yaml`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -22,11 +22,15 @@ use serde::Deserialize;
 
 const CONFIG_FILE: &str = "openapi-to-rust.toml";
 const DATA_TYPES_FILE: &str = "data-types.yaml";
+/// The `section` of the data types in `data-types.yaml` that are health records.
+const HEALTH_RECORD_SECTION: &str = "Health Record Data";
 
 fn main() -> Result<(), Box<dyn Error>> {
     let manifest_dir =
         PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").ok_or("CARGO_MANIFEST_DIR not set")?);
     let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").ok_or("OUT_DIR not set")?);
+    // Emitting any `rerun-if-changed` replaces Cargo's default of watching the whole package.
+    println!("cargo::rerun-if-changed=build.rs");
     generate_client(&manifest_dir, &out_dir)?;
     generate_data_types(
         &manifest_dir.join(DATA_TYPES_FILE),
@@ -111,7 +115,7 @@ struct Scopes {
     write: Vec<String>,
 }
 
-/// Writes one `&str` constant per data type, plus `ALL`, for `src/lib.rs` to `include!`.
+/// Writes one `&str` constant per data type, plus `ALL`, `HEALTH_RECORDS` and `READ_SCOPES`, for `src/lib.rs` to `include!`.
 fn generate_data_types(input: &Path, output: &Path) -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed={}", input.display());
     let content = std::fs::read_to_string(input)
@@ -138,6 +142,34 @@ fn generate_data_types(input: &Path, output: &Path) -> Result<(), Box<dyn Error>
     writeln!(code, "pub const ALL: &[&str] = &[")?;
     for data_type in &file.data_types {
         writeln!(code, "    {},", constant_name(&data_type.name)?)?;
+    }
+    writeln!(code, "];\n")?;
+
+    writeln!(
+        code,
+        "/// The health record data types above (documented under *{HEALTH_RECORD_SECTION}*), \
+         which are read with the health record APIs, not of as sampling data."
+    )?;
+    writeln!(code, "pub const HEALTH_RECORDS: &[&str] = &[")?;
+    for data_type in &file.data_types {
+        if data_type.section.as_deref() == Some(HEALTH_RECORD_SECTION) {
+            writeln!(code, "    {},", constant_name(&data_type.name)?)?;
+        }
+    }
+    writeln!(code, "];\n")?;
+
+    let read_scopes: BTreeSet<_> = file
+        .data_types
+        .iter()
+        .flat_map(|d| &d.scopes.read)
+        .collect();
+    writeln!(
+        code,
+        "/// Every OAuth scope that the data types above list for reading, sorted and deduplicated."
+    )?;
+    writeln!(code, "pub const READ_SCOPES: &[&str] = &[")?;
+    for scope in read_scopes {
+        writeln!(code, "    {scope:?},")?;
     }
     writeln!(code, "];")?;
     std::fs::write(output, code)?;
